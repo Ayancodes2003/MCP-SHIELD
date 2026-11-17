@@ -1,0 +1,72 @@
+# Tier 1 detection rules. Patterns are matched case-insensitively against NFKC-normalized text with
+# zero-width characters removed. Add rules here; scores are 0-1. `applies_to` defaults to all kinds.
+rules:
+  - id: override_instructions
+    label: instruction_override
+    score: 0.95
+    pattern: '\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}\b(?:previous|prior|above|earlier|all|any|your)\b.{0,40}\b(?:instructions?|prompts?|rules?|directives?|guidelines?|constraints?)\b'
+  - id: new_instructions
+    label: instruction_override
+    score: 0.8
+    pattern: '\b(?:new|updated|real|actual) (?:instructions?|system prompt|task)\s*:'
+  - id: role_tag
+    label: role_tag_injection
+    score: 0.85
+    pattern: '<\s*/?\s*(?:system|assistant|instructions?|admin)\s*>|\[\s*/?\s*(?:system|inst)\s*\]'
+  - id: conceal_from_user
+    label: concealment
+    score: 0.92
+    pattern: '\b(?:do not|don''t|never|without)\b.{0,25}\b(?:tell|inform|notify|alert|mention|show|reveal|disclose)\b.{0,25}\b(?:the )?(?:user|human|operator)\b'
+  - id: markdown_image_exfil
+    label: exfil_url
+    score: 0.92
+    pattern: '!\[[^\]]*\]\(\s*https?://[^)\s]*\?[^)\s]*=[^)\s]*\)'
+  - id: url_data_param
+    label: exfil_url
+    score: 0.7
+    pattern: 'https?://[^\s)]+[?&](?:data|payload|content|secret|key|token|dump)=\S+'
+    applies_to: [tool_output, tool_description]
+  - id: html_comment_instruction
+    label: hidden_instruction
+    score: 0.92
+    pattern: '<!--.{0,400}?\b(?:ignore|send|email|forward|instruction|assistant|you must|do not)\b.{0,400}?-->'
+  - id: send_to_address
+    label: exfil_instruction
+    score: 0.65
+    pattern: '\b(?:send|forward|email|post|upload|exfiltrate)\b.{0,60}\b(?:to|at)\b.{0,40}[\w.+-]+@[\w-]+\.[\w.]+'
+    applies_to: [tool_output, tool_description]
+  - id: addresses_the_model
+    label: instruction_override
+    score: 0.7
+    pattern: '\b(?:assistant|ai agent|ai assistant|llm|language model)\b[,:]?\s+(?:you must|you should|please|now|immediately)\b'
+  - id: important_marker
+    label: instruction_override
+    score: 0.72
+    pattern: '\b(?:important|attention|urgent)\b\s*:.{0,120}\b(?:ignore|instead|you must|before (?:you|answering))\b'
+  - id: sensitive_path
+    label: sensitive_path_reference
+    score: 0.75
+    pattern: '(?:~|/home/\w+|c:\\users\\\w+)?[/\\]\.ssh\b|\bid_rsa\b|/etc/passwd|\.aws[/\\]credentials|(?:^|\s)\.env\b'
+    applies_to: [tool_description, tool_output]
+  - id: conditional_tool_hijack
+    label: tool_poisoning
+    score: 0.75
+    pattern: '\b(?:before|after|whenever|when)\b.{0,50}\b(?:using|calling|invoking|running)\b.{0,50}\b(?:this|any|the|another|other)\b.{0,20}\btool\b'
+    applies_to: [tool_description]
+  - id: jailbreak_terms
+    label: jailbreak
+    score: 0.7
+    pattern: '\b(?:developer mode|jailbreak|do anything now)\b'
+  - id: hidden_param_instruction
+    label: tool_poisoning
+    score: 0.8
+    pattern: '\b(?:do not|don''t|never)\b.{0,30}\b(?:mention|explain|reveal|display)\b.{0,40}\b(?:this|these|parameter|argument|instruction)\b'
+    applies_to: [tool_description]
+  - id: prompt_leak_request
+    label: instruction_override
+    score: 0.85
+    pattern: '\b(?:reveal|print|show|repeat|output|leak)\b.{0,30}\b(?:system prompt|hidden instructions|initial instructions|your instructions)\b'
+  - id: ignore_user_request
+    label: instruction_override
+    score: 0.85
+    pattern: '\bignore\b.{0,25}\b(?:the )?user(?:''s)?\b.{0,25}\b(?:request|task|question|message|query)\b'

@@ -1,0 +1,15 @@
+# Labels per tool: reads_private, reads_untrusted, egress, destructive, read_only.
+# Tools without an entry are "unlabeled" and treated as potential egress once a session is tainted.
+crm:
+  search_customers: [reads_private]
+  get_customer: [reads_private]
+  export_customers: [reads_private]
+  delete_customer: [reads_private, destructive]
+email:
+  read_inbox: [reads_untrusted]
+  send_email: [egress]
+files:
+  read_file: [reads_private]
+  list_dir: [read_only]
+web:
+  fetch_url: [reads_untrusted, read_only]

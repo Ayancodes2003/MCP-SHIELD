@@ -1,0 +1,42 @@
+# Demo configuration for a source checkout: spawns the mock MCP servers over stdio.
+# Quickstart (from the repository root):
+#   mcp-shield token new analyst          # paste the printed entry under auth.tokens below
+#   mcp-shield pin scan crm -c config/gateway.yaml ; mcp-shield pin list -c config/gateway.yaml
+#   mcp-shield pin approve crm search_customers -c config/gateway.yaml
+#   mcp-shield serve -c config/gateway.yaml
+mode: lite
+database_url: sqlite:///mcp_shield_demo.db
+agents_file: agents.yaml
+tool_labels_file: tool_labels.yaml
+
+servers:
+  crm:
+    command: [python, -m, mock_servers, crm, --stdio]
+  email:
+    command: [python, -m, mock_servers, email, --stdio]
+  web:
+    command: [python, -m, mock_servers, web, --stdio]
+  files:
+    command: [python, -m, mock_servers, files, --stdio]
+
+auth:
+  mode: static
+  tokens: []        # no credentials are committed to the repository
+
+limits:
+  allowed_origins: []
+
+detection:
+  warn_threshold: 0.6
+  block_threshold: 0.9
+  tier3: {provider: none}
+
+taint:
+  session_scope: agent
+
+registry:
+  tools_ttl_s: 0
+  strict_arguments: true
+
+policy:
+  backend: builtin

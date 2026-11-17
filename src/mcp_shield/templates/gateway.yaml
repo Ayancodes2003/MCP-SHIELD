@@ -1,0 +1,45 @@
+# mcp-shield gateway configuration (lite mode). Docs: README.md
+mode: lite
+database_url: sqlite:///mcp_shield.db   # audit log, tool pins; use a postgresql:// URL in full mode
+agents_file: agents.yaml
+tool_labels_file: tool_labels.yaml
+
+# Upstream MCP servers, addressed by alias at POST /mcp/{alias}.
+servers: {}
+#  crm:
+#    url: http://127.0.0.1:9101/mcp
+#    header_env: {Authorization: CRM_UPSTREAM_AUTH}   # env var holding the upstream credential
+#  files:
+#    command: [python, -m, my_files_server]            # spawned over stdio
+
+auth:
+  mode: static            # static | oidc
+  tokens: []              # create with: mcp-shield token new <agent_id>
+  # oidc: {issuer: ..., audience: ..., jwks_url: ...}
+
+limits:
+  max_request_bytes: 1048576
+  max_response_bytes: 5242880
+  upstream_timeout_s: 30
+  allowed_origins: []     # browser Origins allowed to call the gateway; empty = none
+
+detection:
+  warn_threshold: 0.6
+  block_threshold: 0.9
+  fail_mode: closed       # closed | open_read_only
+  tier3: {provider: none} # none | mock | openai | anthropic
+
+rate_limit:
+  per_tool: {rate_per_s: 5, burst: 20}
+  per_server: {rate_per_s: 20, burst: 60}
+
+taint:
+  ttl_s: 3600
+  overlap_threshold: 0.2
+
+registry:
+  tools_ttl_s: 0          # 0 = verify live tool definitions on every call
+  strict_arguments: true  # reject arguments not declared in the tool's input schema
+
+policy:
+  backend: builtin        # builtin (lite) | opa (full)
