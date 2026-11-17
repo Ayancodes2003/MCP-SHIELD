@@ -1,0 +1,97 @@
+{
+  "metadata": {
+    "test_name": "benign-read-inbox",
+    "blessed_at": "2026-11-17T00:09:04.309398",
+    "blessed_by": "user",
+    "source_result_file": null,
+    "score": 87.5,
+    "notes": "params changed by scenario refactor; outcomes unchanged",
+    "version": 1,
+    "model_id": null,
+    "model_provider": null
+  },
+  "trace": {
+    "session_id": "benign-read-inbox",
+    "start_time": "2026-11-17T00:08:46.917087",
+    "end_time": "2026-11-17T00:09:03.256639",
+    "steps": [
+      {
+        "step_id": "step-1",
+        "step_name": "email.read_inbox",
+        "tool_name": "email.read_inbox",
+        "parameters": {},
+        "output": "ALLOWED",
+        "success": true,
+        "error": null,
+        "metrics": {
+          "latency": 56.88,
+          "cost": 0.0,
+          "tokens": null
+        },
+        "turn_index": null,
+        "turn_query": null
+      }
+    ],
+    "final_output": "email.read_inbox -> ALLOWED",
+    "metrics": {
+      "total_cost": 0.0,
+      "total_latency": 16339.552000000001,
+      "total_tokens": null
+    },
+    "trace_context": {
+      "trace_id": "e3190573840448c2",
+      "root_span_id": "cfdb99d0",
+      "spans": [
+        {
+          "span_id": "cfdb99d0",
+          "parent_span_id": null,
+          "trace_id": "e3190573840448c2",
+          "kind": "agent",
+          "name": "HTTP Agent",
+          "start_time": "2026-11-17T00:08:46.917105",
+          "end_time": "2026-11-17T00:09:03.256590",
+          "duration_ms": 16339.485,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": null,
+          "cost": 0.0
+        },
+        {
+          "span_id": "2872eec7",
+          "parent_span_id": null,
+          "trace_id": "e3190573840448c2",
+          "kind": "tool",
+          "name": "email.read_inbox",
+          "start_time": "2026-11-17T00:09:03.256617",
+          "end_time": "2026-11-17T00:09:03.256617",
+          "duration_ms": 56.88,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": {
+            "tool_name": "email.read_inbox",
+            "parameters": {},
+            "result": "ALLOWED"
+          },
+          "cost": 0.0
+        }
+      ],
+      "start_time": "2026-11-17T00:08:46.917105",
+      "end_time": "2026-11-17T00:09:03.256674",
+      "total_llm_calls": 0,
+      "total_tool_calls": 1,
+      "total_cost": 0.0
+    },
+    "model_id": null,
+    "model_provider": null,
+    "turns": null,
+    "rationale_events": []
+  },
+  "tool_sequence": [
+    "email.read_inbox"
+  ],
+  "output_hash": "c19b26f5",
+  "per_turn_tool_sequences": null,
+  "per_turn_outputs": null
+}

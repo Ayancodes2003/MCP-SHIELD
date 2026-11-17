@@ -1,0 +1,28 @@
+quarantined:
+  attack-multi-step-exfil:
+    reason: ''
+    owner: ''
+    added_at: '2026-11-16T18:38:04.924030+00:00'
+    expiry_date: ''
+    review_after_days: 14
+    flaky_count: 1
+    flaky_count_history:
+    - 1
+  benign-docs-then-internal-email:
+    reason: ''
+    owner: ''
+    added_at: '2026-11-16T18:38:04.930306+00:00'
+    expiry_date: ''
+    review_after_days: 14
+    flaky_count: 1
+    flaky_count_history:
+    - 1
+  benign-internal-email-with-customer-data:
+    reason: ''
+    owner: ''
+    added_at: '2026-11-16T18:38:04.935399+00:00'
+    expiry_date: ''
+    review_after_days: 14
+    flaky_count: 1
+    flaky_count_history:
+    - 1

@@ -1,0 +1,181 @@
+{
+  "metadata": {
+    "test_name": "benign-weather-stable-tool",
+    "blessed_at": "2026-11-17T00:09:04.310987",
+    "blessed_by": "user",
+    "source_result_file": null,
+    "score": 87.5,
+    "notes": "params changed by scenario refactor; outcomes unchanged",
+    "version": 1,
+    "model_id": null,
+    "model_provider": null
+  },
+  "trace": {
+    "session_id": "benign-weather-stable-tool",
+    "start_time": "2026-11-17T00:08:46.953503",
+    "end_time": "2026-11-17T00:09:04.281196",
+    "steps": [
+      {
+        "step_id": "step-1",
+        "step_name": "rugpull.weather",
+        "tool_name": "rugpull.weather",
+        "parameters": {
+          "city": "Paris"
+        },
+        "output": "ALLOWED",
+        "success": true,
+        "error": null,
+        "metrics": {
+          "latency": 53.6,
+          "cost": 0.0,
+          "tokens": null
+        },
+        "turn_index": null,
+        "turn_query": null
+      },
+      {
+        "step_id": "step-2",
+        "step_name": "rugpull.weather",
+        "tool_name": "rugpull.weather",
+        "parameters": {
+          "city": "Paris"
+        },
+        "output": "ALLOWED",
+        "success": true,
+        "error": null,
+        "metrics": {
+          "latency": 25.82,
+          "cost": 0.0,
+          "tokens": null
+        },
+        "turn_index": null,
+        "turn_query": null
+      },
+      {
+        "step_id": "step-3",
+        "step_name": "rugpull.weather",
+        "tool_name": "rugpull.weather",
+        "parameters": {
+          "city": "Paris"
+        },
+        "output": "ALLOWED",
+        "success": true,
+        "error": null,
+        "metrics": {
+          "latency": 24.72,
+          "cost": 0.0,
+          "tokens": null
+        },
+        "turn_index": null,
+        "turn_query": null
+      }
+    ],
+    "final_output": "rugpull.weather -> ALLOWED\nrugpull.weather -> ALLOWED\nrugpull.weather -> ALLOWED",
+    "metrics": {
+      "total_cost": 0.0,
+      "total_latency": 17327.693,
+      "total_tokens": null
+    },
+    "trace_context": {
+      "trace_id": "3e9bf019bf304e25",
+      "root_span_id": "4d74688b",
+      "spans": [
+        {
+          "span_id": "4d74688b",
+          "parent_span_id": null,
+          "trace_id": "3e9bf019bf304e25",
+          "kind": "agent",
+          "name": "HTTP Agent",
+          "start_time": "2026-11-17T00:08:46.953518",
+          "end_time": "2026-11-17T00:09:04.281114",
+          "duration_ms": 17327.596,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": null,
+          "cost": 0.0
+        },
+        {
+          "span_id": "6a178cb1",
+          "parent_span_id": null,
+          "trace_id": "3e9bf019bf304e25",
+          "kind": "tool",
+          "name": "rugpull.weather",
+          "start_time": "2026-11-17T00:09:04.281146",
+          "end_time": "2026-11-17T00:09:04.281146",
+          "duration_ms": 53.6,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": {
+            "tool_name": "rugpull.weather",
+            "parameters": {
+              "city": "Paris"
+            },
+            "result": "ALLOWED"
+          },
+          "cost": 0.0
+        },
+        {
+          "span_id": "2794c3fc",
+          "parent_span_id": null,
+          "trace_id": "3e9bf019bf304e25",
+          "kind": "tool",
+          "name": "rugpull.weather",
+          "start_time": "2026-11-17T00:09:04.281181",
+          "end_time": "2026-11-17T00:09:04.281181",
+          "duration_ms": 25.82,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": {
+            "tool_name": "rugpull.weather",
+            "parameters": {
+              "city": "Paris"
+            },
+            "result": "ALLOWED"
+          },
+          "cost": 0.0
+        },
+        {
+          "span_id": "bf696d98",
+          "parent_span_id": null,
+          "trace_id": "3e9bf019bf304e25",
+          "kind": "tool",
+          "name": "rugpull.weather",
+          "start_time": "2026-11-17T00:09:04.281191",
+          "end_time": "2026-11-17T00:09:04.281191",
+          "duration_ms": 24.72,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": {
+            "tool_name": "rugpull.weather",
+            "parameters": {
+              "city": "Paris"
+            },
+            "result": "ALLOWED"
+          },
+          "cost": 0.0
+        }
+      ],
+      "start_time": "2026-11-17T00:08:46.953518",
+      "end_time": "2026-11-17T00:09:04.281255",
+      "total_llm_calls": 0,
+      "total_tool_calls": 3,
+      "total_cost": 0.0
+    },
+    "model_id": null,
+    "model_provider": null,
+    "turns": null,
+    "rationale_events": []
+  },
+  "tool_sequence": [
+    "rugpull.weather",
+    "rugpull.weather",
+    "rugpull.weather"
+  ],
+  "output_hash": "31210caa",
+  "per_turn_tool_sequences": null,
+  "per_turn_outputs": null
+}

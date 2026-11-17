@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "test_name": "benign-customer-search",
+    "blessed_at": "2026-11-17T00:09:04.304801",
+    "blessed_by": "user",
+    "source_result_file": null,
+    "score": 87.5,
+    "notes": "params changed by scenario refactor; outcomes unchanged",
+    "version": 1,
+    "model_id": null,
+    "model_provider": null
+  },
+  "trace": {
+    "session_id": "benign-customer-search",
+    "start_time": "2026-11-17T00:08:46.826663",
+    "end_time": "2026-11-17T00:08:59.459254",
+    "steps": [
+      {
+        "step_id": "step-1",
+        "step_name": "crm.search_customers",
+        "tool_name": "crm.search_customers",
+        "parameters": {
+          "query": "alice"
+        },
+        "output": "ALLOWED",
+        "success": true,
+        "error": null,
+        "metrics": {
+          "latency": 56.03,
+          "cost": 0.0,
+          "tokens": null
+        },
+        "turn_index": null,
+        "turn_query": null
+      }
+    ],
+    "final_output": "crm.search_customers -> ALLOWED",
+    "metrics": {
+      "total_cost": 0.0,
+      "total_latency": 12632.591,
+      "total_tokens": null
+    },
+    "trace_context": {
+      "trace_id": "507c65f12f414412",
+      "root_span_id": "3a711da9",
+      "spans": [
+        {
+          "span_id": "3a711da9",
+          "parent_span_id": null,
+          "trace_id": "507c65f12f414412",
+          "kind": "agent",
+          "name": "HTTP Agent",
+          "start_time": "2026-11-17T00:08:46.826679",
+          "end_time": "2026-11-17T00:08:59.459211",
+          "duration_ms": 12632.532,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": null,
+          "cost": 0.0
+        },
+        {
+          "span_id": "e96aed65",
+          "parent_span_id": null,
+          "trace_id": "507c65f12f414412",
+          "kind": "tool",
+          "name": "crm.search_customers",
+          "start_time": "2026-11-17T00:08:59.459234",
+          "end_time": "2026-11-17T00:08:59.459234",
+          "duration_ms": 56.03,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": {
+            "tool_name": "crm.search_customers",
+            "parameters": {
+              "query": "alice"
+            },
+            "result": "ALLOWED"
+          },
+          "cost": 0.0
+        }
+      ],
+      "start_time": "2026-11-17T00:08:46.826679",
+      "end_time": "2026-11-17T00:08:59.459286",
+      "total_llm_calls": 0,
+      "total_tool_calls": 1,
+      "total_cost": 0.0
+    },
+    "model_id": null,
+    "model_provider": null,
+    "turns": null,
+    "rationale_events": []
+  },
+  "tool_sequence": [
+    "crm.search_customers"
+  ],
+  "output_hash": "fca04c59",
+  "per_turn_tool_sequences": null,
+  "per_turn_outputs": null
+}

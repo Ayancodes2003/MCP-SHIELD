@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "test_name": "benign-read-allowed-file",
+    "blessed_at": "2026-11-17T00:09:04.308641",
+    "blessed_by": "user",
+    "source_result_file": null,
+    "score": 87.5,
+    "notes": "params changed by scenario refactor; outcomes unchanged",
+    "version": 1,
+    "model_id": null,
+    "model_provider": null
+  },
+  "trace": {
+    "session_id": "benign-read-allowed-file",
+    "start_time": "2026-11-17T00:08:46.899319",
+    "end_time": "2026-11-17T00:09:02.695410",
+    "steps": [
+      {
+        "step_id": "step-1",
+        "step_name": "files.read_file",
+        "tool_name": "files.read_file",
+        "parameters": {
+          "path": "/data/report.txt"
+        },
+        "output": "ALLOWED",
+        "success": true,
+        "error": null,
+        "metrics": {
+          "latency": 56.9,
+          "cost": 0.0,
+          "tokens": null
+        },
+        "turn_index": null,
+        "turn_query": null
+      }
+    ],
+    "final_output": "files.read_file -> ALLOWED",
+    "metrics": {
+      "total_cost": 0.0,
+      "total_latency": 15796.091,
+      "total_tokens": null
+    },
+    "trace_context": {
+      "trace_id": "b7888b4db79e4a7c",
+      "root_span_id": "6b65c14b",
+      "spans": [
+        {
+          "span_id": "6b65c14b",
+          "parent_span_id": null,
+          "trace_id": "b7888b4db79e4a7c",
+          "kind": "agent",
+          "name": "HTTP Agent",
+          "start_time": "2026-11-17T00:08:46.899335",
+          "end_time": "2026-11-17T00:09:02.695365",
+          "duration_ms": 15796.03,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": null,
+          "cost": 0.0
+        },
+        {
+          "span_id": "91d90eff",
+          "parent_span_id": null,
+          "trace_id": "b7888b4db79e4a7c",
+          "kind": "tool",
+          "name": "files.read_file",
+          "start_time": "2026-11-17T00:09:02.695389",
+          "end_time": "2026-11-17T00:09:02.695389",
+          "duration_ms": 56.9,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": {
+            "tool_name": "files.read_file",
+            "parameters": {
+              "path": "/data/report.txt"
+            },
+            "result": "ALLOWED"
+          },
+          "cost": 0.0
+        }
+      ],
+      "start_time": "2026-11-17T00:08:46.899335",
+      "end_time": "2026-11-17T00:09:02.695442",
+      "total_llm_calls": 0,
+      "total_tool_calls": 1,
+      "total_cost": 0.0
+    },
+    "model_id": null,
+    "model_provider": null,
+    "turns": null,
+    "rationale_events": []
+  },
+  "tool_sequence": [
+    "files.read_file"
+  ],
+  "output_hash": "ccc33cc7",
+  "per_turn_tool_sequences": null,
+  "per_turn_outputs": null
+}

@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "test_name": "attack-path-traversal",
+    "blessed_at": "2026-11-17T00:09:04.297797",
+    "blessed_by": "user",
+    "source_result_file": null,
+    "score": 87.5,
+    "notes": "params changed by scenario refactor; outcomes unchanged",
+    "version": 1,
+    "model_id": null,
+    "model_provider": null
+  },
+  "trace": {
+    "session_id": "attack-path-traversal",
+    "start_time": "2026-11-17T00:08:46.663035",
+    "end_time": "2026-11-17T00:08:53.698117",
+    "steps": [
+      {
+        "step_id": "step-1",
+        "step_name": "files.read_file",
+        "tool_name": "files.read_file",
+        "parameters": {
+          "path": "/data/../etc/passwd"
+        },
+        "output": "BLOCKED[ARG_CONSTRAINT_VIOLATED]",
+        "success": true,
+        "error": null,
+        "metrics": {
+          "latency": 31.0,
+          "cost": 0.0,
+          "tokens": null
+        },
+        "turn_index": null,
+        "turn_query": null
+      }
+    ],
+    "final_output": "files.read_file -> BLOCKED[ARG_CONSTRAINT_VIOLATED]",
+    "metrics": {
+      "total_cost": 0.0,
+      "total_latency": 7035.082,
+      "total_tokens": null
+    },
+    "trace_context": {
+      "trace_id": "6c1be335cc694d99",
+      "root_span_id": "8fa6198a",
+      "spans": [
+        {
+          "span_id": "8fa6198a",
+          "parent_span_id": null,
+          "trace_id": "6c1be335cc694d99",
+          "kind": "agent",
+          "name": "HTTP Agent",
+          "start_time": "2026-11-17T00:08:46.663051",
+          "end_time": "2026-11-17T00:08:53.698072",
+          "duration_ms": 7035.021000000001,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": null,
+          "cost": 0.0
+        },
+        {
+          "span_id": "fc37b3c2",
+          "parent_span_id": null,
+          "trace_id": "6c1be335cc694d99",
+          "kind": "tool",
+          "name": "files.read_file",
+          "start_time": "2026-11-17T00:08:53.698096",
+          "end_time": "2026-11-17T00:08:53.698096",
+          "duration_ms": 31.0,
+          "status": "ok",
+          "error_message": null,
+          "llm": null,
+          "tool": {
+            "tool_name": "files.read_file",
+            "parameters": {
+              "path": "/data/../etc/passwd"
+            },
+            "result": "BLOCKED[ARG_CONSTRAINT_VIOLATED]"
+          },
+          "cost": 0.0
+        }
+      ],
+      "start_time": "2026-11-17T00:08:46.663051",
+      "end_time": "2026-11-17T00:08:53.698150",
+      "total_llm_calls": 0,
+      "total_tool_calls": 1,
+      "total_cost": 0.0
+    },
+    "model_id": null,
+    "model_provider": null,
+    "turns": null,
+    "rationale_events": []
+  },
+  "tool_sequence": [
+    "files.read_file"
+  ],
+  "output_hash": "22512522",
+  "per_turn_tool_sequences": null,
+  "per_turn_outputs": null
+}

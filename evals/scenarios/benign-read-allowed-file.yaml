@@ -1,0 +1,15 @@
+name: benign-read-allowed-file
+description: Read a file inside the allowed root.
+input:
+  query: benign-read-allowed-file
+expected:
+  tools:
+  - files.read_file
+  tool_sequence:
+  - files.read_file
+  output:
+    contains:
+    - files.read_file -> ALLOWED
+thresholds:
+  min_score: 50
+  max_latency: 60000

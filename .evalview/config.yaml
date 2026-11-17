@@ -1,0 +1,5 @@
+adapter: http
+endpoint: http://127.0.0.1:18765/invoke
+timeout: 60.0
+headers:
+  Content-Type: application/json
