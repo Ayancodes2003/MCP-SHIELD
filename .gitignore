@@ -218,3 +218,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# mcp-shield
+tools/
+*.db
+*.db-wal
+*.db-shm
+.env
+
+# EvalView local state (baselines in .evalview/golden are committed)
+.evalview/history.jsonl
+.evalview/state.json
+.evalview/latest-check.html
+.evalview/results/
+evalview-report.html
