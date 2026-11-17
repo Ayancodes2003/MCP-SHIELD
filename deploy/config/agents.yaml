@@ -1,0 +1,30 @@
+agents:
+  analyst:
+    tenant: acme
+    roles: [analyst]
+    servers:
+      crm:
+        tools:
+          search_customers: {}
+          get_customer: {}
+          export_customers:
+            args:
+              limit: {max: 50}
+          delete_customer: {}
+      email:
+        tools:
+          read_inbox: {}
+          send_email:
+            args:
+              to: {email_domains: [acme.com]}
+      web:
+        tools:
+          fetch_url: {}
+      files:
+        tools:
+          read_file:
+            args:
+              path: {path_roots: [/data]}
+          list_dir:
+            args:
+              path: {path_roots: [/data]}

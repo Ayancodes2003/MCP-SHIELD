@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"   # nightly continuous run
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+      - run: uv sync --all-extras --frozen
+      - run: opa test policies/
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest -q --cov
+
+  # Behavioural regression gate: the scripted agent drives a live gateway and EvalView diffs the
+  # tool-call trajectories (which calls were allowed or blocked, and why) against the committed baselines.
+  scenarios:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --all-extras --frozen
+      - name: Test cases are in sync with the scenario definitions
+        run: |
+          uv run python -m evals.harness.generate
+          git diff --exit-code -- evals/scenarios
+      - name: Opt out of EvalView telemetry
+        run: |
+          pip install "evalview==0.8.1"
+          evalview telemetry off
+      - name: Start the scripted agent
+        run: |
+          nohup uv run python -m evals.harness.agent_server > agent.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:18765/healthz && exit 0
+            sleep 1
+          done
+          cat agent.log
+          exit 1
+      - uses: hidai25/eval-view@v0.8.1
+        with:
+          mode: check
+          test-path: evals/scenarios
+          fail-on: REGRESSION,TOOLS_CHANGED,OUTPUT_CHANGED
+          evalview-version: "0.8.1"
+          python-version: "3.12"
+      - name: Agent log on failure
+        if: failure()
+        run: cat agent.log

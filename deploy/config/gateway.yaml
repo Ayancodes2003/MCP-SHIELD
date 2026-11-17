@@ -1,0 +1,17 @@
+mode: lite
+database_url: sqlite:////app/data/mcp_shield.db
+agents_file: agents.yaml
+tool_labels_file: tool_labels.yaml
+
+# Define your upstreams here, e.g.:
+# servers:
+#   crm: {url: http://crm.internal:9101/mcp, header_env: {Authorization: CRM_UPSTREAM_AUTH}}
+servers: {}
+
+auth:
+  mode: static
+  tokens: []        # mcp-shield token new <agent>
+
+policy:
+  backend: opa
+  opa_url: http://opa:8181
