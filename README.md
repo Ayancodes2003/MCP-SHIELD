@@ -45,7 +45,7 @@ written to the hash-chained audit log. See [docs/architecture.md](docs/architect
 Requires Python 3.12+. Install from PyPI (or from a local checkout):
 
 ```powershell
-pip install mcp-shield              # or: pip install "mcp-shield[full]" for ML, Redis, Postgres, OTel
+pip install mcp-shield-gateway      # or: pip install "mcp-shield-gateway[full]" for ML, Redis, Postgres, OTel
 mcp-shield demo                     # offline walkthrough: detection, approvals, audit verification
 mcp-shield init config              # writes gateway.yaml, agents.yaml, tool_labels.yaml
 mcp-shield token new analyst        # prints a token (give it to the agent) and a config entry
