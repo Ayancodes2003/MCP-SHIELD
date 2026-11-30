@@ -11,6 +11,7 @@ from mcp_shield import __version__
 from mcp_shield.config import GatewayConfig, load_config
 from mcp_shield.proxy.router import Gateway
 from mcp_shield.proxy.routes import router
+from mcp_shield.ui.routes import ui_router
 
 
 def create_app(cfg: GatewayConfig | None = None, gateway: Gateway | None = None) -> FastAPI:
@@ -30,4 +31,5 @@ def create_app(cfg: GatewayConfig | None = None, gateway: Gateway | None = None)
     )
     app.state.gateway = gw
     app.include_router(router)
+    app.include_router(ui_router)
     return app

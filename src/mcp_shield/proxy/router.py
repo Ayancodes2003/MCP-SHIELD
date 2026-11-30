@@ -13,6 +13,7 @@ from jsonschema.exceptions import SchemaError
 from sqlalchemy import Engine
 
 from mcp_shield import __version__
+from mcp_shield.approvals.service import ApprovalService, arguments_hash
 from mcp_shield.audit.writer import AuditEntry, AuditWriter
 from mcp_shield.auth.identity import AgentIdentity, build_identity
 from mcp_shield.auth.oidc import OidcAuthenticator
@@ -22,6 +23,7 @@ from mcp_shield.db import make_engine
 from mcp_shield.detection.judge_factory import build_judge
 from mcp_shield.detection.pipeline import DetectionPipeline
 from mcp_shield.detection.schemas import DetectionContext, DetectionResult
+from mcp_shield.detection.tier2_classifier import build_tier2
 from mcp_shield.dlp.redact import DlpEngine
 from mcp_shield.policy.agents import AgentsFile, load_agents, to_policy_data
 from mcp_shield.policy.builtin import BuiltinPolicyEngine
@@ -34,11 +36,13 @@ from mcp_shield.proxy.session import DEFAULT_SESSION_KEY, RequestMeta
 from mcp_shield.proxy.transport_http import HttpUpstream
 from mcp_shield.proxy.transport_stdio import StdioUpstream
 from mcp_shield.proxy.upstream import Upstream, UpstreamError, UpstreamResult
-from mcp_shield.ratelimit.limiter import RateLimiter
+from mcp_shield.ratelimit.limiter import RateLimiter, RedisRateLimiter, build_rate_limiter
 from mcp_shield.registry.models import RiskInfo, ToolPin, tool_hash
 from mcp_shield.registry.tool_registry import ToolRegistry
 from mcp_shield.taint.labels import ToolLabels
-from mcp_shield.taint.tracker import SessionState, TaintTracker
+from mcp_shield.taint.tracker import SessionState, build_taint_tracker
+from mcp_shield.telemetry.metrics import MetricsRegistry
+from mcp_shield.telemetry.otel import build_tracer, start_span
 
 log = logging.getLogger(__name__)
 
@@ -106,12 +110,20 @@ class Gateway:
         self.labels = labels if labels is not None else ToolLabels.load(cfg.resolve(cfg.tool_labels_file))
         self.registry = ToolRegistry(self.engine)
         self.audit = AuditWriter(self.engine)
+        self.approvals = ApprovalService(self.engine, cfg.approvals)
         self.policy_data = to_policy_data(self.agents, cfg.detection.warn_threshold, cfg.detection.block_threshold)
         self.policy: PolicyEngine = policy or self._build_policy()
-        self.detection = detection or DetectionPipeline(cfg.detection, judge=build_judge(cfg.detection.tier3))
+        self.detection = detection or DetectionPipeline(
+            cfg.detection,
+            tier2=build_tier2(cfg.detection.tier2, cfg.detection.max_scan_chars),
+            judge=build_judge(cfg.detection.tier3),
+        )
         self.dlp = DlpEngine(cfg.dlp.overrides)
-        self.limiter = RateLimiter(cfg.rate_limit)
-        self.taint = TaintTracker(cfg.taint)
+        self.limiter: RateLimiter | RedisRateLimiter = build_rate_limiter(cfg.rate_limit, cfg.redis_url)
+        self.taint = build_taint_tracker(cfg.taint, cfg.redis_url)
+        self.metrics = MetricsRegistry()
+        self.tracer = build_tracer(cfg.telemetry)
+        self._auth_audit_stamps: list[float] = []
         self.authenticator = authenticator or self._build_authenticator()
         self.upstreams: dict[str, Upstream] = upstreams if upstreams is not None else self._build_upstreams()
         self._control_sid: dict[str, str | None] = {}
@@ -186,6 +198,11 @@ class Gateway:
         return build_identity(result.agent_id, result.roles, self.agents)
 
     async def audit_auth_failure(self, reason: str) -> None:
+        now = time.monotonic()
+        self._auth_audit_stamps = [t for t in self._auth_audit_stamps if now - t < 60.0]
+        if len(self._auth_audit_stamps) >= 20:
+            return
+        self._auth_audit_stamps.append(now)
         await self._audit(AuditEntry(decision="deny", reason_codes=["AUTH_FAILED"], detection={"detail": reason}))
 
     # ---- audit ----------------------------------------------------------------
@@ -471,21 +488,28 @@ class Gateway:
             rpc: tuple[int, str, Any] | None = None,
             tool_name: str = "-",
         ) -> RouterResult | None:
-            timings["total"] = round((time.perf_counter() - started) * 1000, 3)
+            elapsed_s = time.perf_counter() - started
+            timings["total"] = round(elapsed_s * 1000, 3)
+            self.metrics.record_request(decision, f"{alias}.{tool_name}", elapsed_s)
+            if "RUG_PULL_SUSPECTED" in codes:
+                self.metrics.inc_rug_pull()
+            if any(c.startswith("TAINT_") for c in codes):
+                self.metrics.inc_taint_block()
             summary = {**(detection or {}), "timings_ms": timings}
-            await self._audit(
-                AuditEntry(
-                    tenant=identity.tenant,
-                    agent_id=identity.agent_id,
-                    session_id=f"{state.key}",
-                    server=alias,
-                    tool=tool_name,
-                    decision=decision,
-                    reason_codes=codes,
-                    detection=summary,
-                    arguments=args if isinstance(args, dict) else None,
+            with start_span(self.tracer, "tools.call", server=alias, tool=tool_name, decision=decision):
+                await self._audit(
+                    AuditEntry(
+                        tenant=identity.tenant,
+                        agent_id=identity.agent_id,
+                        session_id=f"{state.key}",
+                        server=alias,
+                        tool=tool_name,
+                        decision=decision,
+                        reason_codes=codes,
+                        detection=summary,
+                        arguments=args if isinstance(args, dict) else None,
+                    )
                 )
-            )
             if rpc is None:
                 return None
             return self._error(msg, rpc[0], rpc[1], rpc[2])
@@ -596,22 +620,52 @@ class Gateway:
                 {"reasons": reasons},
             )
 
-        # (f) approval: the approval workflow ships in a later release; the call is not executed
+        # (f) approval: require human sign-off; approved requests are single-use and survive restarts
         if decision.decision == "require_approval":
-            self.taint.record_call(state, alias, name, labels, None, "require_approval")
-            out = await finish(
-                "require_approval",
-                decision.codes,
-                det_summary,
-                (
-                    jsonrpc.APPROVAL_REQUIRED,
-                    "Human approval is required for this call; it was not executed",
-                    {"reasons": reasons, "retry_after_s": _APPROVAL_RETRY_S},
-                ),
-                name,
+            args_hash = arguments_hash(forward_args)
+            approved = await asyncio.to_thread(
+                self.approvals.consume_approved, identity.agent_id, alias, name, args_hash
             )
-            assert out is not None
-            return out
+            if approved is not None:
+                if approved.edited_arguments is not None:
+                    schema_err = self._validate_arguments(tool_def.get("inputSchema"), approved.edited_arguments)
+                    if schema_err:
+                        return await deny([schema_err[0]], f"Invalid edited arguments: {schema_err[1]}")
+                    dlp_edited = self.dlp.apply(approved.edited_arguments, "request")
+                    if dlp_edited.blocked:
+                        return await deny(["DLP_BLOCKED"], "Edited arguments contain sensitive data")
+                    forward_args = dlp_edited.value
+            else:
+                req = await asyncio.to_thread(
+                    self.approvals.request_approval,
+                    agent_id=identity.agent_id,
+                    tenant=identity.tenant,
+                    session_id=f"{state.key}",
+                    server=alias,
+                    tool=name,
+                    arguments=forward_args,
+                    reason_codes=decision.codes,
+                    taint_labels=sorted(state.labels),
+                    recent_calls=state.history,
+                )
+                self.taint.record_call(state, alias, name, labels, None, "require_approval")
+                out = await finish(
+                    "require_approval",
+                    decision.codes,
+                    det_summary | {"approval_id": req.id},
+                    (
+                        jsonrpc.APPROVAL_REQUIRED,
+                        "Human approval is required for this call; it was not executed",
+                        {
+                            "approval_id": req.id,
+                            "reasons": reasons,
+                            "retry_after_s": self.cfg.approvals.retry_after_s,
+                        },
+                    ),
+                    name,
+                )
+                assert out is not None
+                return out
 
         # (g) forward upstream
         t0 = time.perf_counter()
@@ -676,8 +730,8 @@ class Gateway:
 
     def reset_session_state(self) -> None:
         """Drop taint, rate-limit buckets and cached tool lists (pins and the audit log are kept)."""
-        self.taint = TaintTracker(self.cfg.taint)
-        self.limiter = RateLimiter(self.cfg.rate_limit)
+        self.taint = build_taint_tracker(self.cfg.taint, self.cfg.redis_url)
+        self.limiter = build_rate_limiter(self.cfg.rate_limit, self.cfg.redis_url)
         self._live_cache.clear()
 
     def session_state(self, agent_id: str, key: str) -> SessionState:

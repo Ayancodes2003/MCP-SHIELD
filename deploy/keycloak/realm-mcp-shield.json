@@ -1,0 +1,34 @@
+{
+  "realm": "mcp-shield",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "analyst-agent",
+      "enabled": true,
+      "secret": "analyst-demo-secret",
+      "serviceAccountsEnabled": true,
+      "publicClient": false
+    },
+    {
+      "clientId": "support-agent",
+      "enabled": true,
+      "secret": "support-demo-secret",
+      "serviceAccountsEnabled": true,
+      "publicClient": false
+    }
+  ],
+  "roles": {
+    "realm": [
+      {"name": "agent"},
+      {"name": "admin"}
+    ]
+  },
+  "users": [
+    {
+      "username": "secops",
+      "enabled": true,
+      "credentials": [{"type": "password", "value": "secops-demo", "temporary": false}],
+      "realmRoles": ["admin"]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-.PHONY: install lint format test cov opa-test build docker
+.PHONY: install lint format test cov opa-test build docker demo
 
 install:
 	uv sync --all-extras
@@ -25,3 +25,6 @@ build:
 
 docker:
 	docker build -t mcp-shield .
+
+demo:
+	python -m mcp_shield demo

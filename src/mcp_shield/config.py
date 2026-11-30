@@ -65,6 +65,16 @@ class LimitsConfig(_Strict):
     allowed_origins: list[str] = Field(default_factory=list)
 
 
+class Tier2Config(_Strict):
+    enabled: bool = False
+    model_id: str = "protectai/deberta-v3-base-prompt-injection-v2"
+    model_dir: str = ""
+    max_length: int = 512
+    stride: int = 128
+    injection_label_index: int = 1
+    intra_op_num_threads: int = 2
+
+
 class Tier3Config(_Strict):
     provider: Literal["none", "mock", "openai", "anthropic"] = "none"
     model: str = ""
@@ -83,6 +93,7 @@ class DetectionConfig(_Strict):
     fail_mode: Literal["closed", "open_read_only"] = "closed"
     max_scan_chars: int = 200_000
     cache_size: int = 2048
+    tier2: Tier2Config = Field(default_factory=Tier2Config)
     tier3: Tier3Config = Field(default_factory=Tier3Config)
 
 
@@ -125,11 +136,24 @@ class PolicyConfig(_Strict):
     fail_mode: Literal["closed"] = "closed"
 
 
+class ApprovalsConfig(_Strict):
+    ttl_s: int = 300
+    retry_after_s: int = 15
+    slack_webhook_url: str = ""
+
+
+class TelemetryConfig(_Strict):
+    enabled: bool = False
+    service_name: str = "mcp-shield"
+    otlp_endpoint: str = ""
+
+
 class GatewayConfig(_Strict):
     """Top-level configuration (config/gateway.yaml)."""
 
     mode: Literal["lite", "full"] = "lite"
     database_url: str = "sqlite:///mcp_shield.db"
+    redis_url: str = ""
     agents_file: str = "agents.yaml"
     tool_labels_file: str = "tool_labels.yaml"
     servers: dict[str, ServerConfig] = Field(default_factory=dict)
@@ -141,6 +165,8 @@ class GatewayConfig(_Strict):
     taint: TaintConfig = Field(default_factory=TaintConfig)
     registry: RegistryConfig = Field(default_factory=RegistryConfig)
     policy: PolicyConfig = Field(default_factory=PolicyConfig)
+    approvals: ApprovalsConfig = Field(default_factory=ApprovalsConfig)
+    telemetry: TelemetryConfig = Field(default_factory=TelemetryConfig)
     base_dir: Path = Field(default=Path("."), exclude=True)
 
     def resolve(self, name: str) -> Path:
@@ -160,6 +186,8 @@ def load_config(path: str | Path | None = None) -> GatewayConfig:
         raise ValueError(f"{chosen}: top level must be a mapping")
     if url := os.environ.get("MCP_SHIELD_DATABASE_URL"):
         raw["database_url"] = url
+    if rurl := os.environ.get("MCP_SHIELD_REDIS_URL"):
+        raw["redis_url"] = rurl
     if mode := os.environ.get("MCP_SHIELD_MODE"):
         raw["mode"] = mode
     cfg = GatewayConfig.model_validate(raw)

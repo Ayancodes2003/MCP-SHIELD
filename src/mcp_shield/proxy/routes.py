@@ -7,9 +7,11 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from mcp_shield.approvals.models import ApprovalDecisionInput, ApprovalStatus
+from mcp_shield.approvals.service import ApprovalError
 from mcp_shield.auth.tokens import AuthError
 from mcp_shield.proxy import jsonrpc
 from mcp_shield.proxy.jsonrpc import JsonRpcError
@@ -66,6 +68,51 @@ def _render(result: RouterResult) -> Response:
 @router.get("/healthz")
 async def healthz() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@router.get("/metrics")
+async def prometheus_metrics(request: Request) -> Response:
+    """Prometheus-compatible metrics endpoint."""
+    gw = _gateway(request)
+    gw.metrics.set_approvals_pending(gw.approvals.pending_count())
+    return Response(content=gw.metrics.render_prometheus(), media_type="text/plain; version=0.0.4")
+
+
+@router.get("/api/approvals")
+async def list_approvals(
+    request: Request, status: ApprovalStatus | None = None, limit: int = 50
+) -> list[dict[str, Any]]:
+    """List approval requests (newest first)."""
+    gw = _gateway(request)
+    return [r.model_dump() for r in gw.approvals.list_requests(status=status, limit=min(max(limit, 1), 200))]
+
+
+@router.get("/api/approvals/{approval_id}")
+async def get_approval(request: Request, approval_id: str) -> dict[str, Any]:
+    """Fetch a single approval request."""
+    req = _gateway(request).approvals.get(approval_id)
+    if req is None:
+        raise HTTPException(status_code=404, detail="Approval not found")
+    return req.model_dump()
+
+
+@router.post("/api/approvals/{approval_id}/decision")
+async def decide_approval(request: Request, approval_id: str, body: ApprovalDecisionInput) -> dict[str, Any]:
+    """Approve or deny a pending approval request."""
+    gw = _gateway(request)
+    try:
+        updated = gw.approvals.decide(approval_id, body)
+    except ApprovalError as exc:
+        code = 404 if "Unknown approval" in str(exc) else 409
+        raise HTTPException(status_code=code, detail=str(exc)) from exc
+    return updated.model_dump()
+
+
+@router.post("/api/sessions/{agent_id}/reset")
+async def reset_agent_taint(request: Request, agent_id: str) -> dict[str, Any]:
+    """Clear taint state for `agent_id` (admin action for independent tasks)."""
+    cleared = _gateway(request).taint.reset_agent(agent_id)
+    return {"agent_id": agent_id, "cleared": cleared}
 
 
 @router.get(_WELL_KNOWN)

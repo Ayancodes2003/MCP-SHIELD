@@ -20,3 +20,9 @@ metadata as generally published and should be re-verified before a release.
 | Open Policy Agent (binary, dev/test and sidecar) | 1.22 | openpolicyagent.org / container image | Apache-2.0 | Rego tests, parity tests, full-mode policy engine | brief (approved external service) |
 | regorus | - | not published on PyPI | MIT | Evaluated for lite mode; not added (ADR 003) | withdrawn |
 | EvalView (dev/CI tool, not a project dependency) | 0.8.1 | PyPI + GitHub Action hidai25/eval-view | Apache-2.0 | Behavioural regression gate on scripted scenarios (`--no-judge`, telemetry off) | requested by owner; confirm (OI-016) |
+| python-multipart | 0.0.9 | PyPI | Apache-2.0 | FastAPI form parsing for admin UI | brief |
+| opentelemetry-api, opentelemetry-sdk, opentelemetry-exporter-otlp-proto-http | 1.25 | PyPI | Apache-2.0 | Tracing spans and OTLP export | brief |
+| onnxruntime, tokenizers | 1.18 / 0.19 | PyPI | MIT / Apache-2.0 | Tier 2 ONNX classifier (`[ml]` extra) | brief |
+| redis | 5.0 | PyPI | MIT | Redis rate-limit and session store (`[redis]` extra) | brief |
+| psycopg[binary] | 3.2 | PyPI | LGPL-3.0 | Postgres 16 SQLAlchemy driver (`[postgres]` extra) | brief |
+| langgraph | 0.2 | PyPI | MIT | Approval workflow graph (`[approvals]` extra) | brief |

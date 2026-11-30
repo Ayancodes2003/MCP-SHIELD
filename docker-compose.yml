@@ -1,6 +1,29 @@
-# Full-mode reference deployment: gateway + OPA sidecar. Postgres/Redis/Keycloak/OTel arrive in later releases.
+# Full-mode reference deployment: gateway + OPA + Postgres 16 + Redis 7 + Keycloak.
 # Put your gateway.yaml, agents.yaml and tool_labels.yaml in ./deploy/config (see docs/deployment.md).
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mcp_shield
+      POSTGRES_USER: mcp_shield
+      POSTGRES_PASSWORD: mcp_shield_dev_password
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mcp_shield"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   opa:
     image: openpolicyagent/opa:1.22.4-static
     command: ["run", "--server", "--addr=0.0.0.0:8181", "--log-level=error", "/policies"]
@@ -9,16 +32,35 @@ services:
     read_only: true
     user: "10001"
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    volumes:
+      - ./deploy/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:8090:8080"
+
   gateway:
     build: .
-    depends_on: [opa]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      opa:
+        condition: service_started
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
       - ./deploy/config:/app/config:ro
       - shield-data:/app/data
     environment:
-      MCP_SHIELD_DATABASE_URL: sqlite:////app/data/mcp_shield.db
+      MCP_SHIELD_MODE: full
+      MCP_SHIELD_DATABASE_URL: postgresql+psycopg://mcp_shield:mcp_shield_dev_password@postgres:5432/mcp_shield
+      MCP_SHIELD_REDIS_URL: redis://redis:6379/0
     read_only: true
     tmpfs: ["/tmp"]
     cap_drop: [ALL]
@@ -26,3 +68,4 @@ services:
 
 volumes:
   shield-data:
+  pg-data:

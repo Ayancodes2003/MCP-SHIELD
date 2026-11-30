@@ -10,6 +10,10 @@ from sqlalchemy.pool import StaticPool
 
 def make_engine(url: str) -> Engine:
     """Create a SQLAlchemy engine. SQLite gets WAL + busy timeout so the CLI and gateway can share a file."""
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url.removeprefix("postgres://")
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url.removeprefix("postgresql://")
     if not url.startswith("sqlite"):
         return create_engine(url, pool_pre_ping=True)
     kwargs: dict[str, Any] = {"connect_args": {"check_same_thread": False}}

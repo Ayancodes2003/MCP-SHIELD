@@ -3,16 +3,20 @@
 Plan: [plan/implementation-plan.md](plan/implementation-plan.md). Open follow-ups: [../OPEN_ITEMS.md](../OPEN_ITEMS.md).
 Testing and CI: [testing.md](testing.md). Measured results: [../evals/results/results.md](../evals/results/results.md).
 
-## 0.1 alpha (M0-M5): implemented
+## 0.2.0 beta (M0-M9): implemented
 
 | Milestone | Status | Notes |
 |---|---|---|
 | M0 Foundations | done | uv project, ruff, mypy --strict, pytest, ADRs, records, CI |
-| M1 Transparent proxy | done | Streamable HTTP (JSON + SSE) and stdio upstreams; official SDK client works unchanged (stateless, stateful and SSE upstreams tested) |
-| M2 Auth, registry, audit | done | Static + OIDC auth, pinning with diff, rug-pull caught in e2e test, hash-chained audit, `audit verify`, tamper tests |
-| M3 Policy | done | Rego policies (`opa test`), builtin evaluator with parity tests, OPA REST client verified against a live OPA, argument constraints incl. CRM export limit and `allowed_args`, rate limit, DLP. **Redis is not used** (in-memory buckets) |
-| M4 Detection | partial | Tier 1 (YAML rules, normalisation, corroboration of independent signals), Tier 3 judge (mock, OpenAI-compatible, Anthropic), cascade with short-circuit, cache, fail modes, per-tier latency recorded. **Tier 2 ONNX classifier not implemented** (OI-004/005) |
-| M5 Taint | done | Labels, per-agent session taint, shingle + atom provenance, egress rules; multi-step exfiltration blocked while the benign variant passes |
+| M1 Transparent proxy | done | Streamable HTTP (JSON + SSE) and stdio upstreams; official SDK client works unchanged |
+| M2 Auth, registry, audit | done | Static + OIDC auth, pinning with diff, rug-pull caught in e2e test, hash-chained audit, `audit verify`, rate-limited auth-failure audit |
+| M3 Policy | done | Rego policies (`opa test`), builtin evaluator with parity tests, OPA REST client, argument constraints, rate limit (in-memory + Redis Lua), DLP |
+| M4 Detection | done | Tier 1 (YAML rules), Tier 2 (ONNX sliding-window classifier + `model pull`), Tier 3 judge (mock, OpenAI, Anthropic), cascade, cache, fail modes |
+| M5 Taint | done | Labels, per-agent session taint (in-memory + Redis), shingle + atom provenance, egress rules, admin reset |
+| M6 Approvals | done | Persisted approval workflow (SQLite/Postgres, LangGraph + lite runner), REST API, CLI (`approve`), UI queue, TTL expiry |
+| M7 Eval harness | done | 90 attack + 60 benign scripted scenarios, LLM-agent driver, adaptive attacker, AgentDojo/InjecAgent adapters, metrics, `results.md` |
+| M8 Observability & UI | done | OpenTelemetry spans, Prometheus `/metrics`, Grafana dashboard JSON, server-rendered admin UI with CSRF protection |
+| M9 Packaging & Compose | done | `0.2.0` PyPI metadata + extras (`ml`, `redis`, `postgres`, `approvals`, `otel`, `full`), `mcp-shield demo`, full `docker-compose.yml` with Keycloak |
 
 ## Evaluation harness (M7, first form)
 

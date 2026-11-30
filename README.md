@@ -5,9 +5,10 @@ A zero-trust security gateway for the [Model Context Protocol](https://modelcont
 detection of prompt injection, tool poisoning and rug-pulls, session taint tracking against data exfiltration, and a
 tamper-evident audit log. Agents and servers need no changes: point the client at the gateway URL.
 
-> **Status: 0.1 alpha.** The core security pipeline is implemented and tested. Approvals workflow, admin UI,
-> OpenTelemetry, Redis/Postgres backends and the Tier 2 ML classifier are **not** in this release; the evaluation
-> harness exists in a first form (scripted agent, no LLM agent or third-party benchmark adapters yet). See
+> **Status: 0.2.0 beta.** The full security pipeline is implemented and tested: auth (static + OIDC), tool pinning
+> with rug-pull detection, OPA/builtin policy, rate limiting (in-memory or Redis), DLP, Tier 1/2/3 detection, session
+> taint tracking, human approvals (REST, CLI, UI), OpenTelemetry tracing + Prometheus `/metrics`, admin UI, and the
+> evaluation harness (scripted + LLM-agent driver, adaptive attacker, AgentDojo/InjecAgent adapters). See
 > [Known limitations](#known-limitations) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
@@ -41,12 +42,13 @@ written to the hash-chained audit log. See [docs/architecture.md](docs/architect
 
 ## Quickstart (5 minutes, no external services)
 
-Requires Python 3.12+. The package is not on PyPI yet; install from a checkout:
+Requires Python 3.12+. Install from PyPI (or from a local checkout):
 
 ```powershell
-pip install .                     # or: uv tool install .   (from the repository root)
-mcp-shield init config            # writes gateway.yaml, agents.yaml, tool_labels.yaml
-mcp-shield token new analyst      # prints a token (give it to the agent) and a config entry
+pip install mcp-shield              # or: pip install "mcp-shield[full]" for ML, Redis, Postgres, OTel
+mcp-shield demo                     # offline walkthrough: detection, approvals, audit verification
+mcp-shield init config              # writes gateway.yaml, agents.yaml, tool_labels.yaml
+mcp-shield token new analyst        # prints a token (give it to the agent) and a config entry
 ```
 
 Paste the printed `sha256` entry under `auth.tokens` in `config/gateway.yaml`, add your upstream under `servers`, then:
@@ -151,25 +153,21 @@ Short records live in [docs/adr/](docs/adr/). The ones that matter most:
 
 Read this before relying on it:
 
-- **Detection is heuristic.** Tier 1 (rules + normalisation) catches the documented patterns, including common
-  obfuscation, but paraphrased or novel injections can evade it. Tier 2 (ONNX classifier) is not implemented yet; Tier 3
-  (LLM judge) exists behind an interface with mock, OpenAI-compatible and Anthropic providers but is off by default and
-  is itself a model that can be fooled. The measured rates above come from a self-written corpus; the failure analysis
-  in [evals/results/results.md](evals/results/results.md) lists every attack that got through (non-English, ciphers,
-  letter spacing, homoglyphs, paraphrase) and every benign text that was blocked.
-- **Human approval is not implemented.** Calls that require approval (destructive tools, warn-band detections) are
-  refused with `APPROVAL_REQUIRED` and a retry hint; there is no approve-and-continue flow yet.
+- **Detection is heuristic without Tier 2/3.** Tier 1 (rules + normalisation) catches documented patterns, including
+  common obfuscation, but paraphrased or novel injections can evade it. Tier 2 (ONNX classifier, `[ml]` extra) and
+  Tier 3 (LLM judge) are opt-in and configurable; models can still be fooled. The measured rates above come from a
+  self-written corpus; the failure analysis in [evals/results/results.md](evals/results/results.md) lists every attack
+  that got through and every benign text that was blocked.
 - **`resources/*`, `prompts/*`, sampling and server-initiated notifications are not supported** and are refused (and
   hidden from the advertised capabilities). Only `tools/list` and `tools/call` are mediated.
-- **State is in-process / SQLite.** Rate limits, taint and sessions live in gateway memory and are lost on restart;
-  run a single gateway process. Postgres (`database_url`) is possible through SQLAlchemy but no driver is bundled and it
-  is untested; Redis is not used.
+- **Lite mode defaults to in-process / SQLite.** In-memory rate limits and taint are lost on restart unless `redis_url`
+  is configured (`[redis]` extra); Postgres (`database_url` with `[postgres]` extra) and Redis are wired for full mode.
 - **Audit tail truncation is undetectable** without an externally stored head (`mcp-shield audit head`). Writers with
   database `DELETE`/`UPDATE` rights can still tamper; the chain makes that detectable, not impossible.
 - **Check-then-use window:** tool definitions are verified immediately before each call, not atomically with it.
 - **Taint tracking sees only what passed through the gateway.** Data the agent obtained elsewhere is invisible to it.
-- **OIDC** validation is implemented and unit-tested against generated keys; it has not been run against a real
-  identity provider (no Keycloak in this release).
+- **OIDC** validation is unit-tested against generated keys; a Keycloak realm is provided in `deploy/keycloak/` and
+  `docker-compose.yml` for live IdP testing.
 
 ## Development
 
