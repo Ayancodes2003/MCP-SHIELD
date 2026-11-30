@@ -224,6 +224,8 @@ tools/
 *.db
 *.db-wal
 *.db-shm
+*.onnx
+deploy/config/
 .env
 
 # EvalView local state (baselines in .evalview/golden are committed)
